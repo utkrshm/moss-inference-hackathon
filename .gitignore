@@ -4,10 +4,14 @@ outputs/
 .env.*
 !.env.example
 
+.claude/settings.local.json
+*.ruler-generated
+
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.hypothesis/
 .ruff_cache/
 .coverage
 /data/

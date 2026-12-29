@@ -1,0 +1,43 @@
+default_agents = ["agentsmd", "claude", "codex", "opencode", "cursor", "copilot", "gemini-cli"]
+
+[gitignore]
+enabled = false
+
+[backup]
+enabled = false
+
+[skills]
+enabled = false
+
+[mcp]
+enabled = true
+merge_strategy = "overwrite"
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp@4.9.21"]
+
+[mcp_servers.playwright]
+command = "npx"
+args = [
+  "-y",
+  "@playwright/mcp@0.0.88",
+  "--isolated",
+  "--allowed-origins",
+  "http://127.0.0.1:5173;http://localhost:5173;http://127.0.0.1:8090;http://localhost:8090",
+]
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@1.17.0", "--isolated", "--no-usage-statistics"]
+
+[mcp_servers.shadcn]
+command = "npx"
+args = ["-y", "shadcn@4.24.1", "mcp", "--cwd", "frontend"]
+
+[mcp_servers.semgrep]
+command = "uvx"
+args = ["semgrep@1.190.0", "mcp"]
+
+[mcp_servers.semgrep.env]
+SEMGREP_SEND_METRICS = "off"
