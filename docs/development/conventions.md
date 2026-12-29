@@ -2,22 +2,26 @@
 
 ## One source for each fact
 
-| Fact | Source |
-| --- | --- |
-| Environment variables | root `.env`, listed in `.env.example` |
-| Backend settings and default ports | the `fleet` settings module |
-| Python tool config | `backend/pyproject.toml` |
-| Bun and Node versions | `packageManager` and `engines` in `frontend/package.json` |
-| Vite, dev proxy, and Vitest config | `frontend/vite.config.ts` and `frontend/vite.proxy.ts` |
-| Format and lint rules for the frontend | `frontend/biome.json` |
-| API and WebSocket types | `backend/src/fleet/contracts/` |
-| TypeScript copies of those types | generated `frontend/src/generated/contracts.ts` |
-| Service names, labels, and path prefixes in the UI | `frontend/src/features/connections/services.ts` |
-| Design tokens | `frontend/src/styles.css` |
-| Commands | root `justfile` |
-| Ignored files | root `.gitignore` |
+| Fact                                               | Source                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| Environment variables                              | root `.env`, listed in `.env.example`                        |
+| Backend settings and default ports                 | the `fleet` settings module                                  |
+| Python tool config                                 | `backend/pyproject.toml`                                     |
+| Bun and Node versions                              | `packageManager` and `engines` in `frontend/package.json`    |
+| Vite, dev proxy, and Vitest config                 | `frontend/vite.config.ts` and `frontend/vite.proxy.ts`       |
+| Python format and lint rules                       | `[tool.black]` and `[tool.ruff]` in `backend/pyproject.toml` |
+| Format rules for all other files                   | root `.prettierrc.json` and `.prettierignore`                |
+| Indentation and line endings                       | root `.editorconfig`, which Prettier also reads              |
+| Frontend lint rules                                | `frontend/biome.json`                                        |
+| Formatter and linter commands, Git hooks           | root `lefthook.yml`                                          |
+| API and WebSocket types                            | `backend/src/fleet/contracts/`                               |
+| TypeScript copies of those types                   | generated `frontend/src/generated/contracts.ts`              |
+| Service names, labels, and path prefixes in the UI | `frontend/src/features/connections/services.ts`              |
+| Design tokens                                      | `frontend/src/styles.css`                                    |
+| Commands                                           | root `justfile`                                              |
+| Ignored files                                      | root `.gitignore`                                            |
 
-Two repeats are deliberate, because these tools cannot read the source. The container images pin their own runtime versions. The Vite proxy, Compose, and Caddy files name the ports 8000 and 8001.
+Three repeats are deliberate, because these tools cannot read the source. Black and Ruff each state the line length. The container images pin their own runtime versions. The Vite proxy, Compose, and Caddy files name the ports 8000 and 8001.
 
 ## Change a contract
 

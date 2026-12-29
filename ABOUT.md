@@ -68,16 +68,16 @@ The recovery ends when all affected tasks have either been completed, reschedule
 
 ## 5. System design
 
-| Component | Responsibility |
-| --- | --- |
-| Fleet simulator | Models robots, tasks, payloads, routes, battery levels and failures. |
-| Fleet state store | Maintains the authoritative current state of the warehouse. |
-| Recovery agent | Investigates incidents, selects tools and proposes recovery actions. |
-| Incident memory | Stores previous decisions, action results and lessons from earlier incidents. |
-| Routing and scheduling | Computes feasible routes and task assignments using deterministic algorithms. |
-| Action validator | Rejects infeasible or unauthorized actions before execution. |
-| Event monitor | Observes changes, verifies results and triggers replanning. |
-| Operator dashboard | Visualizes incidents, robot activity, proposed actions and escalation requests. |
+| Component              | Responsibility                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| Fleet simulator        | Models robots, tasks, payloads, routes, battery levels and failures.            |
+| Fleet state store      | Maintains the authoritative current state of the warehouse.                     |
+| Recovery agent         | Investigates incidents, selects tools and proposes recovery actions.            |
+| Incident memory        | Stores previous decisions, action results and lessons from earlier incidents.   |
+| Routing and scheduling | Computes feasible routes and task assignments using deterministic algorithms.   |
+| Action validator       | Rejects infeasible or unauthorized actions before execution.                    |
+| Event monitor          | Observes changes, verifies results and triggers replanning.                     |
+| Operator dashboard     | Visualizes incidents, robot activity, proposed actions and escalation requests. |
 
 The language model handles high-level reasoning. Conventional algorithms handle routing, traffic management, state updates and operational constraints.
 
@@ -132,15 +132,15 @@ We plan to run the same seeded incident scenarios with:
 
 Where possible, the agent baselines will use the same available tools, model and operational constraints to isolate the effect of the recovery workflow.
 
-| Metric | What it measures |
-| --- | --- |
-| Mean time to recovery | Time required to restore disrupted operations. |
-| Order completion rate | Fraction of tasks successfully completed. |
-| Throughput | Orders completed per unit of simulated time. |
-| Missed deadlines | Number of orders not completed on time. |
-| Human interventions | Number of cases escalated to an operator. |
-| Constraint violations | Invalid actions proposed or allowed by the system, tracked separately. |
-| End-to-end response latency | Time from incident detection to a validated action. |
+| Metric                      | What it measures                                                       |
+| --------------------------- | ---------------------------------------------------------------------- |
+| Mean time to recovery       | Time required to restore disrupted operations.                         |
+| Order completion rate       | Fraction of tasks successfully completed.                              |
+| Throughput                  | Orders completed per unit of simulated time.                           |
+| Missed deadlines            | Number of orders not completed on time.                                |
+| Human interventions         | Number of cases escalated to an operator.                              |
+| Constraint violations       | Invalid actions proposed or allowed by the system, tracked separately. |
+| End-to-end response latency | Time from incident detection to a validated action.                    |
 
 We will also test whether the system can resume an unresolved incident after an agent restart and respond to a new failure while recovering from an existing one.
 

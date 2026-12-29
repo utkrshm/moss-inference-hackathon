@@ -26,7 +26,7 @@ services:
     environment: *token
     healthcheck:
       <<: *probe
-      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+      test: python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/healthz', timeout=2)"
 
   supervisor:
     <<: *backend
@@ -37,7 +37,7 @@ services:
     volumes: ["fleet-data:/data"]
     healthcheck:
       <<: *probe
-      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      test: python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
 
   web:
     <<: *hardened

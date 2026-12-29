@@ -44,7 +44,7 @@ def _create_app(
         return status
 
     @app.websocket("/ws")
-    async def websocket_status(websocket: WebSocket) -> None:  # pyright: ignore[reportUnusedFunction]
+    async def stream(websocket: WebSocket) -> None:  # pyright: ignore[reportUnusedFunction]
         await stream_status(websocket, settings.access_token, status)
 
     return app

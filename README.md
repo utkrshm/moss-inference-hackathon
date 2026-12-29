@@ -65,17 +65,17 @@ flowchart TD
 
 ## Proposed tech stack
 
-| Component | Technology |
-| --- | --- |
-| Agent inference | Moss inference API |
-| Backend | Python, FastAPI |
-| Simulation | Custom 2D warehouse simulator |
-| Routing | A* with route reservations |
-| State and incident history | SQLite |
-| Data validation | Pydantic |
-| Dashboard | React, TypeScript |
-| Live updates | WebSockets |
-| Testing | pytest |
+| Component                  | Technology                    |
+| -------------------------- | ----------------------------- |
+| Agent inference            | Moss inference API            |
+| Backend                    | Python, FastAPI               |
+| Simulation                 | Custom 2D warehouse simulator |
+| Routing                    | A* with route reservations    |
+| State and incident history | SQLite                        |
+| Data validation            | Pydantic                      |
+| Dashboard                  | React, TypeScript             |
+| Live updates               | WebSockets                    |
+| Testing                    | pytest                        |
 
 ## Getting started
 

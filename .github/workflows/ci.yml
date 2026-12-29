@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
+  lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,7 +23,15 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          backend: "true"
+          frontend: "true"
+      - run: just lint
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
       - run: just check-backend
 
   frontend:
@@ -43,7 +51,6 @@ jobs:
       - *checkout
       - uses: ./.github/actions/setup
         with:
-          backend: "true"
           frontend: "true"
       - run: just check-contracts
       - run: just setup-browser --with-deps

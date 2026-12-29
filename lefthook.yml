@@ -1,0 +1,33 @@
+# The only list of formatter and linter commands.
+# `just format`, `just lint`, the push hook, and CI run these same jobs on every tracked file.
+assert_lefthook_installed: true
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: ruff
+      glob: "backend/**/*.py"
+      run: uv run --project backend ruff check --fix {staged_files}
+      stage_fixed: true
+    - name: black
+      glob: "backend/**/*.py"
+      run: uv run --project backend black --quiet {staged_files}
+      stage_fixed: true
+    - name: biome
+      root: frontend/
+      glob: "**/*.{ts,tsx,css}"
+      run: node_modules/.bin/biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    - name: prettier
+      run: frontend/node_modules/.bin/prettier --write --ignore-unknown --log-level warn {staged_files}
+      stage_fixed: true
+    - name: justfile
+      glob: justfile
+      run: uv run --project backend just --fmt
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: lint
+      run: uv run --project backend just lint

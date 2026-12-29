@@ -11,8 +11,7 @@ from fleet.storage.database import transaction
 
 _NAME = re.compile(r"([0-9]{4})_([a-z][a-z0-9_]*)\.sql")
 _TRANSACTION_CONTROL = re.compile(
-    r"\A(?:\s|--[^\n]*(?:\n|$)|/\*.*?\*/)*"
-    r"(?:BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b",
+    r"\A(?:\s|--[^\n]*(?:\n|$)|/\*.*?\*/)*(?:BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b",
     re.IGNORECASE | re.DOTALL,
 )
 

@@ -1,5 +1,7 @@
 set dotenv-load
 
+lefthook := 'frontend/node_modules/.bin/lefthook'
+
 default:
     @just --list
 
@@ -8,19 +10,23 @@ env:
     @test -f .env || (umask 077 && echo "FLEET_ACCESS_TOKEN=$(openssl rand -hex 32)" > .env)
 
 # Install everything for local work
-setup: env setup-backend setup-frontend setup-browser
+setup: env setup-backend setup-frontend setup-browser setup-hooks
 
-[working-directory: 'backend']
+[working-directory('backend')]
 setup-backend:
     uv sync --locked
 
-[working-directory: 'frontend']
+[working-directory('frontend')]
 setup-frontend:
     bun install --frozen-lockfile
 
-[working-directory: 'frontend']
+[working-directory('frontend')]
 setup-browser *args:
     bunx playwright install {{ args }} chromium
+
+# Install the Git hooks from lefthook.yml
+setup-hooks:
+    {{ lefthook }} install
 
 # Run the warehouse process
 sim:
@@ -31,41 +37,34 @@ supervisor:
     uv run --project backend fleet supervisor
 
 # Run the dashboard
-[working-directory: 'frontend']
+[working-directory('frontend')]
 web:
     bun run dev
 
-# Format both packages
-format: format-backend format-frontend
+# Format and fix every tracked file
+format:
+    {{ lefthook }} run pre-commit --all-files --no-stage-fixed
 
-[working-directory: 'backend']
-format-backend:
-    uv run ruff check --fix .
-    uv run ruff format .
-
-[working-directory: 'frontend']
-format-frontend:
-    bun run format
+# Format every tracked file and fail if that changed anything
+lint:
+    {{ lefthook }} run pre-commit --all-files --no-stage-fixed --fail-on-changes
 
 # Run every check except browser and container tests
-check: check-backend check-frontend check-contracts
+check: lint check-backend check-frontend check-contracts
 
-[working-directory: 'backend']
+[working-directory('backend')]
 check-backend:
-    uv run ruff check .
-    uv run ruff format --check .
     uv run pyright
     uv run pytest
 
-[working-directory: 'frontend']
+[working-directory('frontend')]
 check-frontend:
-    bun run lint
     bun run typecheck
     bun run test:coverage
     bun run build
 
 # Generate TypeScript types from the Python contracts
-[working-directory: 'frontend']
+[working-directory('frontend')]
 contracts:
     bun run generate:contracts
 
@@ -74,7 +73,7 @@ check-contracts: contracts
     git diff --exit-code -- frontend/src/generated
 
 # Run browser tests against both real processes
-[working-directory: 'frontend']
+[working-directory('frontend')]
 e2e:
     bun run test:e2e
 

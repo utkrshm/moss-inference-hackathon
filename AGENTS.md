@@ -37,29 +37,30 @@ Rules for all new code:
 
 ## Key Directories
 
-| Path | Purpose |
-| --- | --- |
-| `backend/src/fleet/` | Python package for both processes |
+| Path                           | Purpose                                        |
+| ------------------------------ | ---------------------------------------------- |
+| `backend/src/fleet/`           | Python package for both processes              |
 | `backend/src/fleet/contracts/` | Pydantic models. The only source for API types |
-| `backend/tests/` | pytest suite |
-| `frontend/src/features/` | UI code, grouped by feature |
-| `frontend/src/generated/` | Generated types. Never edit |
-| `frontend/e2e/` | Playwright tests |
-| `docker/`, `compose.yaml` | Local container stack |
-| `docs/development/` | Guides for agents and contributors |
+| `backend/tests/`               | pytest suite                                   |
+| `frontend/src/features/`       | UI code, grouped by feature                    |
+| `frontend/src/generated/`      | Generated types. Never edit                    |
+| `frontend/e2e/`                | Playwright tests                               |
+| `docker/`, `compose.yaml`      | Local container stack                          |
+| `docs/development/`            | Guides for agents and contributors             |
 
 Create a planned package (`simulator`, `orchestration`, `agent`, `memory`, `validation`, `evaluation`) only when it gets real code.
 
 ## Development Commands
 
-Run all commands from the repository root. The `justfile` is the only list of commands, and CI calls the same recipes. Install `just`, or run `uvx --from rust-just just <recipe>`.
+Run all commands from the repository root. The `justfile` is the only list of commands, and CI calls the same recipes. Install `just`, or run `uv run --project backend just <recipe>`.
 
 ```bash
-just setup       # .env, dependencies, and the test browser
+just setup       # .env, dependencies, the test browser, and the Git hooks
 just sim         # warehouse process, port 8001
 just supervisor  # supervisor process, port 8000
 just web         # dashboard, port 5173
-just format
+just format      # format and fix every tracked file
+just lint        # the same, but fail if a file changed
 just check       # lint, types, tests with coverage, build, contract drift
 just e2e         # browser tests with both real processes
 just up          # container stack on http://localhost:8090
@@ -72,26 +73,28 @@ just contracts   # regenerate TypeScript types
 - **One source for each fact.** See the table in [docs/development/conventions.md](docs/development/conventions.md) before you add a constant, type, or config file.
 - **Modules:** one responsibility each. No barrels, no `utils` collections, no empty layers. Share code only when two real callers exist.
 - **Comments:** only for a reason that the code cannot show.
-- **Python:** Ruff at 100 columns, Pyright strict, built-in generics, `X | None`. Use app factories and FastAPI dependencies. Wire dependencies at the entry point, not through globals.
+- **Format:** Black formats Python. Prettier formats everything else that it supports. Ruff and Biome only lint. Never format by hand, and never add a second formatter. The Git hooks format staged files on commit and check every tracked file on push. Do not skip them with `--no-verify`.
+- **Python:** 100 columns, Pyright strict, built-in generics, `X | None`. Use app factories and FastAPI dependencies. Wire dependencies at the entry point, not through globals.
 - **Async:** one event loop for each process. No blocking I/O in async code. Cancel and await every background task on shutdown.
 - **SQL:** plain SQL through aiosqlite. Add a new numbered migration. Never edit a merged one.
 - **HTTP:** paths follow ARCHITECTURE section 13. Return the resource directly. Errors use `{"error": {"code", "message", "details"}}`. Use cursor pagination for lists that grow.
-- **TypeScript:** strict mode, Biome, the `@/` alias, named exports.
+- **TypeScript:** strict mode, the `@/` alias, named exports.
 - **Frontend state:** TanStack Query for HTTP data, a feature hook for WebSocket data, Zustand only for UI state. Never copy server state into Zustand.
 - **UI:** design tokens live in `frontend/src/styles.css`. Never show state by colour alone. Never show invented data.
 - **Secrets:** `FLEET_ACCESS_TOKEN` stays on the server. Never use a `VITE_` prefix for a secret, and never put a token in a URL.
 
 ## Important Files
 
-| File | Purpose |
-| --- | --- |
-| `backend/pyproject.toml` | Python dependencies and all Python tool config |
-| `frontend/package.json` | JavaScript dependencies, Bun and Node versions, scripts |
-| `frontend/vite.config.ts` | Build, dev proxy, and Vitest config |
-| `frontend/biome.json` | Format and lint rules |
-| `.env.example` | Every environment variable |
-| `justfile` | Every command |
-| `.github/workflows/ci.yml` | CI jobs |
+| File                                      | Purpose                                                 |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `backend/pyproject.toml`                  | Python dependencies and all Python tool config          |
+| `frontend/package.json`                   | JavaScript dependencies, Bun and Node versions, scripts |
+| `frontend/vite.config.ts`                 | Build, dev proxy, and Vitest config                     |
+| `.prettierrc.json`, `frontend/biome.json` | Prettier format rules, Biome lint rules                 |
+| `lefthook.yml`                            | Git hooks, and every formatter and linter command       |
+| `.env.example`                            | Every environment variable                              |
+| `justfile`                                | Every command                                           |
+| `.github/workflows/ci.yml`                | CI jobs                                                 |
 
 ## Runtime/Tooling Preferences
 

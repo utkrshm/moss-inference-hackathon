@@ -1,0 +1,6 @@
+frontend/bun.lock
+frontend/src/generated/
+
+# Submitted hackathon documents
+docs/PRD.md
+docs/ARCHITECTURE.md
