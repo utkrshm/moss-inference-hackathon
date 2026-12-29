@@ -1,21 +1,18 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { healthyBackend, statusMessage } from "@/test/fake-backend";
-import { FakeWebSocket } from "@/test/fake-websocket";
+import { beforeEach, describe, expect, it } from "vitest";
+import { statusMessage } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
+import { appClosed, close, live, send } from "@/test/streams";
 import type { ServiceName } from "./services";
 import { STREAM_STATES } from "./streamStates";
 import { useUiStore } from "./uiStore";
 
 const region = (name: string) => screen.getByRole("region", { name });
 
-function connect(service: ServiceName) {
-  act(() => {
-    const socket = FakeWebSocket.live(`/${service}/ws`);
-    socket.open();
-    socket.receive(statusMessage(service));
-  });
+async function connect(service: ServiceName) {
+  await waitFor(() => live(service));
+  await act(async () => send(service, statusMessage(service)));
 }
 
 async function expectStatus(name: string, text: string) {
@@ -23,8 +20,6 @@ async function expectStatus(name: string, text: string) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("WebSocket", FakeWebSocket);
-  healthyBackend();
   useUiStore.setState(useUiStore.getInitialState());
 });
 
@@ -36,7 +31,7 @@ describe("DashboardPage", () => {
     await expectStatus("Supervisor", STREAM_STATES.connecting.label);
     await expectStatus("Warehouse", STREAM_STATES.connecting.label);
 
-    connect("supervisor");
+    await connect("supervisor");
 
     await expectStatus("Supervisor", STREAM_STATES.connected.label);
     await expectStatus("Warehouse", STREAM_STATES.connecting.label);
@@ -46,21 +41,21 @@ describe("DashboardPage", () => {
     const user = userEvent.setup();
     renderApp();
     await screen.findByRole("heading", { level: 1, name: "FLEET" });
-    connect("supervisor");
-    connect("warehouse");
-    const supervisorSocket = FakeWebSocket.live("/supervisor/ws");
-    const closedSocket = FakeWebSocket.live("/warehouse/ws");
+    await connect("supervisor");
+    await connect("warehouse");
+    const supervisorSocket = live("supervisor");
+    const closedSocket = live("warehouse");
 
-    act(() => closedSocket.serverClose());
+    await act(async () => close("warehouse"));
     await expectStatus("Warehouse", STREAM_STATES.disconnected.label);
     await expectStatus("Supervisor", STREAM_STATES.connected.label);
 
     await user.click(screen.getByRole("button", { name: "Reconnect warehouse" }));
 
     await expectStatus("Warehouse", STREAM_STATES.connecting.label);
-    expect(FakeWebSocket.live("/warehouse/ws")).not.toBe(closedSocket);
-    expect(FakeWebSocket.live("/supervisor/ws")).toBe(supervisorSocket);
-    expect(supervisorSocket.closeCalls).toBe(0);
+    await waitFor(() => expect(live("warehouse").id).not.toBe(closedSocket.id));
+    expect(live("supervisor").id).toBe(supervisorSocket.id);
+    expect(appClosed(supervisorSocket)).toBe(false);
   });
 
   it("inspects a service chosen from the keyboard", async () => {
@@ -84,12 +79,12 @@ describe("DashboardPage", () => {
   it("warns on the floor plan when the warehouse link is lost", async () => {
     renderApp();
     await screen.findByRole("heading", { level: 1, name: "FLEET" });
-    connect("warehouse");
+    await connect("warehouse");
     const plan = region("Floor plan");
     const warning = "This plan is not receiving live data from the warehouse.";
     expect(within(plan).queryByText(warning)).not.toBeInTheDocument();
 
-    act(() => FakeWebSocket.live("/warehouse/ws").serverClose());
+    await act(async () => close("warehouse"));
 
     expect(await within(plan).findByText(warning)).toBeInTheDocument();
   });

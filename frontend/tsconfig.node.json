@@ -7,6 +7,8 @@
     "types": ["node"]
   },
   "include": [
+    "env.ts",
+    "orval.config.ts",
     "vite.config.ts",
     "vite.proxy.ts",
     "vite.proxy.test.ts",

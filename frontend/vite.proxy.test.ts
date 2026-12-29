@@ -1,13 +1,14 @@
 // @vitest-environment node
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it } from "vitest";
-import { createServiceProxy, hasAccessToken } from "./vite.proxy.ts";
+import { loadServerEnv } from "./env.ts";
+import { createServiceProxy } from "./vite.proxy.ts";
 
 type Rewrite = (path: string) => string;
 type Bypass = (req: IncomingMessage) => unknown;
 
 function entry(env: Record<string, string>, service: "supervisor" | "warehouse") {
-  const options = createServiceProxy(env)[`^/${service}(/|$)`];
+  const options = createServiceProxy(loadServerEnv(env))[`^/${service}(/|$)`];
   if (!options) throw new Error("missing proxy entry");
   return options;
 }
@@ -28,8 +29,8 @@ describe("createServiceProxy", () => {
   });
 
   it("rejects a target that is not a URL and names the variable", () => {
-    expect(() => createServiceProxy({ FLEET_WAREHOUSE_URL: "not a url" })).toThrow(
-      "FLEET_WAREHOUSE_URL must be an absolute URL",
+    expect(() => loadServerEnv({ FLEET_WAREHOUSE_URL: "not a url" })).toThrow(
+      "Invalid configuration: check FLEET_WAREHOUSE_URL.",
     );
   });
 
@@ -41,7 +42,7 @@ describe("createServiceProxy", () => {
   });
 
   it("does not match paths that merely start with a service name", () => {
-    const keys = Object.keys(createServiceProxy({}));
+    const keys = Object.keys(createServiceProxy(loadServerEnv({})));
     expect(keys.some((key) => new RegExp(key).test("/warehouse-admin"))).toBe(false);
     expect(keys.some((key) => new RegExp(key).test("/warehouse/ws"))).toBe(true);
   });
@@ -55,8 +56,7 @@ describe("createServiceProxy", () => {
   it("injects nothing when the token is missing or blank", () => {
     expect(entry({}, "supervisor").headers).toBeUndefined();
     expect(entry({ FLEET_ACCESS_TOKEN: "  " }, "supervisor").headers).toBeUndefined();
-    expect(hasAccessToken({})).toBe(false);
-    expect(hasAccessToken({ FLEET_ACCESS_TOKEN: "x" })).toBe(true);
+    expect(loadServerEnv({ FLEET_ACCESS_TOKEN: "  " }).FLEET_ACCESS_TOKEN).toBeUndefined();
   });
 
   describe("request guard", () => {

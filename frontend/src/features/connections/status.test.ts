@@ -1,32 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseServiceStatus, parseStatusMessage } from "./status";
+import { statusMessage } from "@/test/fixtures";
+import { parseStatusMessage } from "./status";
 
-const status = { service: "warehouse", status: "ok", mode: "scaffold", version: "0.1.0" };
-const message = { type: "service.status", seq: 3, payload: status };
-
-describe("parseServiceStatus", () => {
-  it("accepts the documented status for the expected service", () => {
-    expect(parseServiceStatus(status, "warehouse")).toEqual({ ok: true, value: status });
-  });
-
-  it("flags a valid status that belongs to another service", () => {
-    expect(parseServiceStatus(status, "supervisor")).toEqual({ ok: false, reason: "mismatch" });
-  });
-
-  it.each([
-    ["null", null],
-    ["an array", [status]],
-    ["a string", "ok"],
-    ["an unknown service", { ...status, service: "gateway" }],
-    ["a degraded status", { ...status, status: "degraded" }],
-    ["a live mode", { ...status, mode: "live" }],
-    ["a missing version", { ...status, version: undefined }],
-    ["a blank version", { ...status, version: "  " }],
-    ["a numeric version", { ...status, version: 1 }],
-  ])("rejects %s", (_label, value) => {
-    expect(parseServiceStatus(value, "warehouse")).toEqual({ ok: false, reason: "malformed" });
-  });
-});
+const message = statusMessage("warehouse", 3);
+const status = message.payload;
 
 describe("parseStatusMessage", () => {
   it("parses a valid heartbeat", () => {
@@ -60,5 +37,22 @@ describe("parseStatusMessage", () => {
     ["a malformed payload", JSON.stringify({ ...message, payload: { service: "warehouse" } })],
   ])("rejects %s", (_label, raw) => {
     expect(parseStatusMessage(raw, "warehouse")).toEqual({ ok: false, reason: "malformed" });
+  });
+
+  it.each([
+    ["null", null],
+    ["an array", [status]],
+    ["a string", "ok"],
+    ["an unknown service", { ...status, service: "gateway" }],
+    ["a degraded status", { ...status, status: "degraded" }],
+    ["a live mode", { ...status, mode: "live" }],
+    ["a missing version", { ...status, version: undefined }],
+    ["a blank version", { ...status, version: "  " }],
+    ["a numeric version", { ...status, version: 1 }],
+  ])("rejects a payload with %s", (_label, payload) => {
+    expect(parseStatusMessage(JSON.stringify({ ...message, payload }), "warehouse")).toEqual({
+      ok: false,
+      reason: "malformed",
+    });
   });
 });

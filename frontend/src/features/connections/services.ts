@@ -1,4 +1,4 @@
-import type { ServiceStatus } from "../../generated/contracts";
+import type { ServiceStatus } from "../../generated/supervisor/model";
 
 export type ServiceName = ServiceStatus["service"];
 
@@ -23,9 +23,4 @@ export const SERVICE_BY_NAME = Object.fromEntries(
   SERVICES.map((entry) => [entry.name, entry]),
 ) as Record<ServiceName, Service>;
 
-export function isServiceName(value: unknown): value is ServiceName {
-  return SERVICES.some((entry) => entry.name === value);
-}
-
-export const statusPath = (name: ServiceName) => `${SERVICE_BY_NAME[name].prefix}/api/status`;
 export const streamPath = (name: ServiceName) => `${SERVICE_BY_NAME[name].prefix}/ws`;
