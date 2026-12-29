@@ -1,0 +1,61 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "context7": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "npx",
+        "-y",
+        "@upstash/context7-mcp@4.9.21"
+      ]
+    },
+    "playwright": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--isolated",
+        "--allowed-origins",
+        "http://127.0.0.1:5173;http://localhost:5173;http://127.0.0.1:8090;http://localhost:8090"
+      ]
+    },
+    "chrome-devtools": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "npx",
+        "-y",
+        "chrome-devtools-mcp@1.17.0",
+        "--isolated",
+        "--no-usage-statistics"
+      ]
+    },
+    "shadcn": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "npx",
+        "-y",
+        "shadcn@4.24.1",
+        "mcp",
+        "--cwd",
+        "frontend"
+      ]
+    },
+    "semgrep": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "uvx",
+        "semgrep@1.190.0",
+        "mcp"
+      ],
+      "environment": {
+        "SEMGREP_SEND_METRICS": "off"
+      }
+    }
+  }
+}

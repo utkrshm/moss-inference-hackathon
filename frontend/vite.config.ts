@@ -3,14 +3,15 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
-import { createServiceProxy, hasAccessToken } from "./vite.proxy.ts";
+import { loadServerEnv } from "./env.ts";
+import { createServiceProxy } from "./vite.proxy.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig(({ command, mode }) => {
-  const env = { ...loadEnv(mode, repoRoot, "FLEET_"), ...process.env };
+  const env = loadServerEnv({ ...loadEnv(mode, repoRoot, "FLEET_"), ...process.env });
   const proxy = command === "serve" && mode !== "test" ? createServiceProxy(env) : undefined;
-  if (proxy && !hasAccessToken(env)) {
+  if (proxy && !env.FLEET_ACCESS_TOKEN) {
     console.warn("FLEET_ACCESS_TOKEN is not set: the services will reject proxied requests");
   }
 

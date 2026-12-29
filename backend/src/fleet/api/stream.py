@@ -16,7 +16,7 @@ async def stream_status(websocket: WebSocket, token: SecretStr, status: ServiceS
     loop = asyncio.get_running_loop()
     try:
         while True:
-            message = ServiceStatusMessage(seq=sequence, payload=status)
+            message = ServiceStatusMessage(type="service.status", seq=sequence, payload=status)
             await websocket.send_text(message.model_dump_json())
             sequence += 1
             deadline = loop.time() + 1

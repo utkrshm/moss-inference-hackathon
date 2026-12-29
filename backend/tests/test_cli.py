@@ -33,10 +33,17 @@ def service_of(app: FastAPI) -> str:
     return response.json()["service"]
 
 
+def run(argv: list[str]) -> None:
+    """Typer runs in standalone mode, so a successful command ends with exit code 0."""
+    with pytest.raises(SystemExit) as exited:
+        cli.main(argv)
+    assert exited.value.code == 0
+
+
 def test_sim_serves_the_warehouse_on_its_default_address(
     served: list[tuple[FastAPI, dict[str, Any]]],
 ):
-    cli.main(["sim"])
+    run(["sim"])
     [(app, options)] = served
     assert service_of(app) == "warehouse"
     assert (options["host"], options["port"]) == (DEFAULT_HOST, WAREHOUSE_PORT)
@@ -45,14 +52,14 @@ def test_sim_serves_the_warehouse_on_its_default_address(
 def test_supervisor_serves_the_supervisor_on_its_default_address(
     served: list[tuple[FastAPI, dict[str, Any]]],
 ):
-    cli.main(["supervisor"])
+    run(["supervisor"])
     [(app, options)] = served
     assert service_of(app) == "supervisor"
     assert (options["host"], options["port"]) == (DEFAULT_HOST, SUPERVISOR_PORT)
 
 
 def test_host_and_port_can_be_overridden(served: list[tuple[FastAPI, dict[str, Any]]]):
-    cli.main(["sim", "--host", "127.0.0.2", "--port", "9100"])
+    run(["sim", "--host", "127.0.0.2", "--port", "9100"])
     [(_, options)] = served
     assert (options["host"], options["port"]) == ("127.0.0.2", 9100)
 

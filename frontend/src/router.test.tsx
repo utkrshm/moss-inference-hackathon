@@ -1,13 +1,7 @@
 import { screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { healthyBackend } from "@/test/fake-backend";
-import { FakeWebSocket } from "@/test/fake-websocket";
+import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render-app";
-
-beforeEach(() => {
-  vi.stubGlobal("WebSocket", FakeWebSocket);
-  healthyBackend();
-});
+import { count } from "@/test/streams";
 
 describe("routes", () => {
   it("serves the dashboard at the root", async () => {
@@ -23,6 +17,6 @@ describe("routes", () => {
       await screen.findByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to FLEET" })).toHaveAttribute("href", "/");
-    expect(FakeWebSocket.instances).toHaveLength(0);
+    expect(count()).toBe(0);
   });
 });

@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.21"],
+      "type": "stdio"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--isolated",
+        "--allowed-origins",
+        "http://127.0.0.1:5173;http://localhost:5173;http://127.0.0.1:8090;http://localhost:8090"
+      ],
+      "type": "stdio"
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@1.17.0", "--isolated", "--no-usage-statistics"],
+      "type": "stdio"
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["-y", "shadcn@4.24.1", "mcp", "--cwd", "frontend"],
+      "type": "stdio"
+    },
+    "semgrep": {
+      "command": "uvx",
+      "args": ["semgrep@1.190.0", "mcp"],
+      "env": {
+        "SEMGREP_SEND_METRICS": "off"
+      },
+      "type": "stdio"
+    }
+  }
+}

@@ -13,7 +13,7 @@ class ErrorDetail(Contract):
 class ErrorBody(Contract):
     code: str = Field(pattern=SNAKE_CASE)
     message: str
-    details: list[ErrorDetail] = Field(default_factory=list[ErrorDetail])
+    details: list[ErrorDetail]
 
 
 class ErrorResponse(Contract):

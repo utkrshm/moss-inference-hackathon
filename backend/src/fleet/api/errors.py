@@ -24,7 +24,9 @@ def _response(
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     code, message = _ERRORS.get(status, ("http_error", "Request failed."))
-    body = ErrorResponse(error=ErrorBody(code=code, message=message, details=details or []))
+    body = ErrorResponse(
+        error=ErrorBody(code=code, message=message, details=details if details is not None else [])
+    )
     return JSONResponse(body.model_dump(mode="json"), status_code=status, headers=headers)
 
 

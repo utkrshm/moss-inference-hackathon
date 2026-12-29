@@ -32,7 +32,6 @@ export function openStatusStream(
     finished = true;
     clearTimeout(timer);
     socket.onmessage = null;
-    socket.onerror = null;
     socket.onclose = null;
     if (socket.readyState < SOCKET_CLOSING) socket.close();
   };
@@ -65,11 +64,6 @@ export function openStatusStream(
     arm(STALE_AFTER_MS, "stale", `No status message for ${STALE_AFTER_MS / 1000} seconds.`);
     onUpdate({ state: "connected", version: parsed.value.payload.version, lastMessageAt });
   };
-  socket.onerror = () =>
-    fail(
-      "disconnected",
-      lastMessageAt === null ? "Could not open the status stream." : "Status stream failed.",
-    );
   socket.onclose = () =>
     fail(
       "disconnected",

@@ -1,6 +1,15 @@
-import type { ServiceStatus } from "../../generated/contracts";
-import { type ServiceName, statusPath } from "./services";
-import { parseServiceStatus } from "./status";
+import {
+  type getStatusResponse,
+  getStatus as getSupervisorStatus,
+} from "@/generated/supervisor/api";
+import { ServiceStatus } from "@/generated/supervisor/model";
+import { getStatus as getWarehouseStatus } from "@/generated/warehouse/api";
+import type { ServiceName } from "./services";
+
+const STATUS_REQUESTS: Record<ServiceName, typeof getSupervisorStatus> = {
+  supervisor: getSupervisorStatus,
+  warehouse: getWarehouseStatus,
+};
 
 export const REQUEST_TIMEOUT_MS = 5_000;
 
@@ -37,34 +46,25 @@ export async function fetchServiceStatus(
   service: ServiceName,
   signal?: AbortSignal,
 ): Promise<ServiceStatus> {
-  const controller = new AbortController();
-  let timedOut = false;
-  const abort = () => controller.abort();
-  signal?.addEventListener("abort", abort, { once: true });
-  if (signal?.aborted) abort();
-  const timer = setTimeout(() => {
-    timedOut = true;
-    abort();
-  }, REQUEST_TIMEOUT_MS);
-
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  let response: getStatusResponse;
   try {
-    const response = await fetch(statusPath(service), {
-      signal: controller.signal,
+    response = await STATUS_REQUESTS[service]({
+      signal: requestSignal,
       cache: "no-store",
       headers: { accept: "application/json" },
     });
-    if (!response.ok) throw new ServiceRequestError("http", response.status);
-    const parsed = parseServiceStatus(await response.json(), service);
-    if (!parsed.ok) throw new ServiceRequestError(parsed.reason);
-    return parsed.value;
   } catch (error) {
-    if (error instanceof ServiceRequestError) throw error;
-    if (timedOut) throw new ServiceRequestError("timeout");
     if (signal?.aborted) throw error;
+    if (timeout.aborted) throw new ServiceRequestError("timeout");
     if (error instanceof SyntaxError) throw new ServiceRequestError("malformed");
     throw new ServiceRequestError("network");
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", abort);
   }
+
+  if (response.status !== 200) throw new ServiceRequestError("http", response.status);
+  const parsed = ServiceStatus.safeParse(response.data);
+  if (!parsed.success) throw new ServiceRequestError("malformed");
+  if (parsed.data.service !== service) throw new ServiceRequestError("mismatch");
+  return parsed.data;
 }

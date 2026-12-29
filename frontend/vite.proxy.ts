@@ -1,24 +1,6 @@
 import type { ProxyOptions } from "vite";
-import type { ServiceName } from "./src/features/connections/services.ts";
-import { SERVICES } from "./src/features/connections/services.ts";
-
-type Env = Record<string, string | undefined>;
-
-const DEFAULT_URLS: Record<ServiceName, string> = {
-  supervisor: "http://127.0.0.1:8000",
-  warehouse: "http://127.0.0.1:8001",
-};
-
-function targetFor(env: Env, name: ServiceName): string {
-  const variable = `FLEET_${name.toUpperCase()}_URL`;
-  const value = env[variable]?.trim() || DEFAULT_URLS[name];
-  try {
-    new URL(value);
-  } catch {
-    throw new Error(`${variable} must be an absolute URL`);
-  }
-  return value;
-}
+import type { ServerEnv } from "./env.ts";
+import { SERVICES, type ServiceName } from "./src/features/connections/services.ts";
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -43,16 +25,12 @@ function isLocalRequest(req: { headers: { origin?: string; host?: string } }): b
   }
 }
 
-export function hasAccessToken(env: Env): boolean {
-  return Boolean(env.FLEET_ACCESS_TOKEN?.trim());
-}
-
-export function createServiceProxy(env: Env): Record<string, ProxyOptions> {
-  const token = env.FLEET_ACCESS_TOKEN?.trim();
+export function createServiceProxy(env: ServerEnv): Record<string, ProxyOptions> {
+  const token = env.FLEET_ACCESS_TOKEN;
   const proxy: Record<string, ProxyOptions> = {};
   for (const { name, prefix } of SERVICES) {
     proxy[`^${prefix}(/|$)`] = {
-      target: targetFor(env, name),
+      target: env[`FLEET_${name.toUpperCase() as Uppercase<ServiceName>}_URL`],
       ws: true,
       rewrite: (path) => path.slice(prefix.length) || "/",
       headers: token ? { authorization: `Bearer ${token}` } : undefined,

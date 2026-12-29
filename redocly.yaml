@@ -1,0 +1,4 @@
+extends: [recommended]
+rules:
+  info-license: off # private hackathon project
+  no-empty-servers: off # the dashboard proxy sets the path prefix
