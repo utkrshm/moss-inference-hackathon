@@ -8,17 +8,17 @@ ServiceName = Literal["warehouse", "supervisor"]
 
 
 class Health(Contract):
-    status: Literal["ok"] = "ok"
+    status: Literal["ok"]
 
 
 class ServiceStatus(Contract):
     service: ServiceName
-    status: Literal["ok"] = "ok"
-    mode: Literal["scaffold"] = "scaffold"
-    version: str
+    status: Literal["ok"]
+    mode: Literal["scaffold"]
+    version: str = Field(pattern=r"\S")
 
 
 class ServiceStatusMessage(Contract):
-    type: Literal["service.status"] = "service.status"
+    type: Literal["service.status"]
     seq: int = Field(ge=0)
     payload: ServiceStatus

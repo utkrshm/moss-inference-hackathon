@@ -10,8 +10,9 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
+from alembic.script import ScriptDirectory
 from credentials import TOKEN, bearer
 from websockets.sync.client import connect
 
@@ -19,7 +20,7 @@ from fleet.config import DEFAULT_DATABASE_PATH, DEFAULT_HOST
 from fleet.contracts.status import ServiceStatusMessage
 from fleet.storage.database import open_database
 from fleet.storage.metadata import get_metadata
-from fleet.storage.migrations import load_migrations
+from fleet.storage.schema import alembic_config
 
 AUTH = bearer()
 FLEET = Path(sys.executable).parent / "fleet"
@@ -60,9 +61,9 @@ def wait_until_healthy(process: subprocess.Popen[str], port: int) -> None:
             output = process.stdout.read() if process.stdout else ""
             pytest.fail(f"process exited with {process.returncode}: {output}")
         try:
-            if httpx.get(f"http://{DEFAULT_HOST}:{port}/healthz", timeout=1).status_code == 200:
+            if httpx2.get(f"http://{DEFAULT_HOST}:{port}/healthz", timeout=1).status_code == 200:
                 return
-        except httpx.TransportError:
+        except httpx2.TransportError:
             time.sleep(0.1)
     process.kill()
     pytest.fail("process did not become healthy")
@@ -102,10 +103,10 @@ def test_missing_token_stops_the_process_with_a_clear_message(tmp_path: Path):
 def test_warehouse_process_serves_http_and_websocket_without_creating_a_database(tmp_path: Path):
     port = free_port()
     with running("sim", tmp_path, port):
-        response = httpx.get(f"http://{DEFAULT_HOST}:{port}/api/status", headers=AUTH)
+        response = httpx2.get(f"http://{DEFAULT_HOST}:{port}/api/status", headers=AUTH)
         assert response.json()["service"] == "warehouse"
         assert read_status_message(port).payload.service == "warehouse"
-        assert httpx.get(f"http://{DEFAULT_HOST}:{port}/api/status").status_code == 401
+        assert httpx2.get(f"http://{DEFAULT_HOST}:{port}/api/status").status_code == 401
     assert not (tmp_path / DEFAULT_DATABASE_PATH.parent).exists()
 
 
@@ -115,15 +116,16 @@ def test_supervisor_process_owns_the_database_and_closes_it(tmp_path: Path):
         assert read_status_message(port).payload.service == "supervisor"
         assert (tmp_path / DEFAULT_DATABASE_PATH).exists()
 
-    async def inspect() -> tuple[str | None, int]:
+    async def inspect() -> tuple[str | None, str | None]:
         async with open_database(tmp_path / DEFAULT_DATABASE_PATH) as db:
-            async with db.execute("SELECT COUNT(*) FROM schema_migrations") as cursor:
+            async with db.execute("SELECT version_num FROM alembic_version") as cursor:
                 row = await cursor.fetchone()
-            return await get_metadata(db, "supervisor_last_started_at"), row[0] if row else -1
+            return await get_metadata(db, "supervisor_last_started_at"), row[0] if row else None
 
-    started_at, applied = asyncio.run(inspect())
+    started_at, current = asyncio.run(inspect())
     assert started_at is not None
-    assert applied == len(load_migrations())
+    head = ScriptDirectory.from_config(alembic_config(tmp_path / DEFAULT_DATABASE_PATH))
+    assert current == head.get_current_head()
 
 
 def test_shutdown_finishes_with_an_active_websocket(tmp_path: Path):
@@ -163,8 +165,8 @@ def test_processes_run_independently(tmp_path: Path):
     ):
         supervisor.terminate()
         supervisor.wait(timeout=10)
-        with pytest.raises(httpx.TransportError):
-            httpx.get(f"http://{DEFAULT_HOST}:{supervisor_port}/healthz", timeout=1)
-        status = httpx.get(f"http://{DEFAULT_HOST}:{warehouse_port}/api/status", headers=AUTH)
+        with pytest.raises(httpx2.TransportError):
+            httpx2.get(f"http://{DEFAULT_HOST}:{supervisor_port}/healthz", timeout=1)
+        status = httpx2.get(f"http://{DEFAULT_HOST}:{warehouse_port}/api/status", headers=AUTH)
         assert status.json()["service"] == "warehouse"
         assert read_status_message(warehouse_port).seq == 0
