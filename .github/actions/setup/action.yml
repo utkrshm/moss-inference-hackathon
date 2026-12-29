@@ -9,11 +9,11 @@ runs:
   steps:
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        version-file: backend/pyproject.toml
+        working-directory: backend
+        version-file: pyproject.toml
+        activate-environment: "true"
     - shell: bash
-      run: |
-        uv sync --project backend --locked
-        echo "$PWD/backend/.venv/bin" >> "$GITHUB_PATH"
+      run: uv sync --project backend --locked
     - if: inputs.frontend == 'true'
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:

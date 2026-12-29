@@ -10,9 +10,9 @@ pre-commit:
       glob: "backend/**/*.py"
       run: uv run --project backend ruff check --fix {staged_files}
       stage_fixed: true
-    - name: black
+    - name: ruff-format
       glob: "backend/**/*.py"
-      run: uv run --project backend black --quiet {staged_files}
+      run: uv run --project backend ruff format {staged_files}
       stage_fixed: true
     - name: biome
       root: frontend/
@@ -26,6 +26,14 @@ pre-commit:
       glob: justfile
       run: uv run --project backend just --fmt
       stage_fixed: true
+    - name: zizmor
+      glob: ".github/**/*.yml"
+      run: uv run --project backend zizmor {staged_files}
+    - name: secrets
+      run: >-
+        bash -o pipefail -c
+        'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/
+        | frontend/node_modules/.bin/betterleaks stdin --git-diff --redact'
 
 pre-push:
   jobs:

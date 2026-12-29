@@ -17,21 +17,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: &checkout-ref actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
         with:
           frontend: "true"
       - run: just lint
+      - run: just secrets
+      - run: just check-agents
 
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - *checkout
-      - uses: ./.github/actions/setup
+      - &checkout
+        uses: *checkout-ref
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - run: just check-backend
 
   frontend:
@@ -39,17 +44,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - *checkout
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           frontend: "true"
       - run: just check-frontend
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: "scan source --lockfile=backend/uv.lock --lockfile=frontend/bun.lock"
 
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - *checkout
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           frontend: "true"
       - run: just check-contracts
@@ -69,7 +83,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - *checkout
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: just env
       - run: just up
       - run: just smoke
