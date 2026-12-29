@@ -1,0 +1,60 @@
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-token: &token
+  FLEET_ACCESS_TOKEN: ${FLEET_ACCESS_TOKEN:?Run just env}
+
+x-backend: &backend
+  <<: *hardened
+  image: fleet-backend
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+
+x-probe: &probe
+  interval: 5s
+  timeout: 3s
+  retries: 10
+
+services:
+  warehouse:
+    <<: *backend
+    command: [sim, --host, 0.0.0.0]
+    environment: *token
+    healthcheck:
+      <<: *probe
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+
+  supervisor:
+    <<: *backend
+    command: [supervisor, --host, 0.0.0.0]
+    environment:
+      <<: *token
+      FLEET_DATABASE_PATH: /data/fleet.db
+    volumes: ["fleet-data:/data"]
+    healthcheck:
+      <<: *probe
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      <<: *token
+      FLEET_WEB_PORT: &web-port ${FLEET_WEB_PORT:-8090}
+    ports:
+      - host_ip: 127.0.0.1
+        published: *web-port
+        target: 8080
+    tmpfs: ["/data:uid=1000", "/config:uid=1000"]
+    depends_on:
+      supervisor: { condition: service_healthy }
+      warehouse: { condition: service_healthy }
+
+volumes:
+  fleet-data:
